@@ -5,6 +5,10 @@ import accounts.services.BankAccountService;
 import accounts.services.CurrencyConverterService;
 import accounts.services.IBankAccountService;
 import accounts.services.interest.InterestGateService;
+import com.coreoz.wisp.Scheduler;
+import com.coreoz.wisp.schedule.Schedule;
+import com.coreoz.wisp.schedule.Schedules;
+import com.google.common.util.concurrent.AbstractScheduledService;
 import com.google.inject.Inject;
 import di.Container;
 import di.ContainerFactory;
@@ -17,6 +21,8 @@ import transfer.DepositTransferService;
 import transfer.TransferLoggerService;
 import transfer.TransferTransferService;
 import transfer.WithdrawTransferService;
+
+import java.time.Duration;
 
 public class App {
 
@@ -137,19 +143,28 @@ public class App {
         transferLoggerService.printTransactionsByAccount(currentAccount.getAccountNumber());
 
 
-        while (true){
+//        while (true){
+//            interestGateService.AddInterest();
+//
+//            try {
+//                Thread.sleep(60_000);
+//            } catch (InterruptedException e){
+//                Thread.currentThread().interrupt();
+//                break;
+//            }
+//
+//            notifierService.notify("Úrok přidán...");
+//            printBalance("Výpis z účtu: " + savingAccount.getAccountNumber(), savingAccount, "GBP", currencyConverterService, notifierService);
+//        }
+
+
+        // whisp
+        Scheduler scheduler = new Scheduler();
+        scheduler.schedule("pripisovani_uroku", () -> {
             interestGateService.AddInterest();
-
-            try {
-                Thread.sleep(60_000);
-            } catch (InterruptedException e){
-                Thread.currentThread().interrupt();
-                break;
-            }
-
             notifierService.notify("Úrok přidán...");
             printBalance("Výpis z účtu: " + savingAccount.getAccountNumber(), savingAccount, "GBP", currencyConverterService, notifierService);
-        }
+        }, Schedules.fixedDelaySchedule(Duration.ofSeconds(60)));
 
     }
 
