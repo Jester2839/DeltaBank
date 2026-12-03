@@ -6,11 +6,13 @@ import accounts.factories.CurrentAccountFactory;
 import accounts.factories.SavingAccountFactory;
 import accounts.factories.StudentAccountFactory;
 import com.google.inject.Inject;
+import com.google.inject.Singleton;
 import person.AccountOwner;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Singleton
 public class BankAccountService implements IBankAccountService {
 
     @Inject BusinessAccountFactory businessAccountFactory;

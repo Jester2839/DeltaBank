@@ -1,13 +1,10 @@
 import accounts.BankAccount;
-import accounts.InterestPoint;
 import accounts.serialization.BankAccountGsonSerializer;
-import accounts.serialization.BankAccountJacksonSerializer;
 import accounts.serialization.BankAccountSerializer;
 import accounts.services.BankAccountService;
 import accounts.services.CurrencyConverterService;
 import accounts.services.IBankAccountService;
-import accounts.services.decorators.BankAccountWithLoggerService;
-import accounts.services.decorators.BankAccountWithLoggerWithTimeService;
+import accounts.services.interest.InterestGateService;
 import com.google.inject.Inject;
 import di.Container;
 import di.ContainerFactory;
@@ -34,6 +31,7 @@ public class App {
     @Inject private WithdrawTransferService withdrawTransferService;
     @Inject private  TransferTransferService transferTransferService;
     @Inject private TransferLoggerService transferLoggerService;
+    @Inject private InterestGateService interestGateService;
 
 
 
@@ -78,15 +76,6 @@ public class App {
         IO.println("");
         IO.println(bankAccountGson);
 
-
-
-
-
-        for (BankAccount account: bankAccountService.getBankAccounts()){
-            if (account instanceof InterestPoint){
-                ((InterestPoint)account).calculateInterest();
-            }
-        }
 
         IO.println();
 
@@ -148,8 +137,19 @@ public class App {
         transferLoggerService.printTransactionsByAccount(currentAccount.getAccountNumber());
 
 
+        while (true){
+            interestGateService.AddInterest();
 
+            try {
+                Thread.sleep(60_000);
+            } catch (InterruptedException e){
+                Thread.currentThread().interrupt();
+                break;
+            }
 
+            notifierService.notify("Úrok přidán...");
+            printBalance("Výpis z účtu: " + savingAccount.getAccountNumber(), savingAccount, "GBP", currencyConverterService, notifierService);
+        }
 
     }
 
