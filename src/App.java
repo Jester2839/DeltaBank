@@ -145,7 +145,12 @@ public class App {
         transferLoggerService.printAllTransactions();
 
         IO.println();
-        //transferLoggerService.printTransactionsByAccount(currentAccount.getAccountNumber())
+        transferLoggerService.printTransactionsByAccount(currentAccount.getAccountNumber());
+
+
+
+
+
     }
 
     private static void printBalance(String label, BankAccount bankAccount, String targetCurrency, CurrencyConverterService converter, NotifierService notifierService){

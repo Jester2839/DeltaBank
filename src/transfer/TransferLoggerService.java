@@ -1,10 +1,13 @@
 package transfer;
 
+import com.google.inject.Singleton;
 import transactions.Transaction;
 
 import java.util.ArrayList;
 import java.util.List;
 
+// jedna sdilena instance, jinak by kazda sluzba dostala vlastni prazdnou historii
+@Singleton
 public class TransferLoggerService {
 
     private final List<Transaction> transactions = new ArrayList<>();
