@@ -6,17 +6,20 @@ import accounts.services.CurrencyConverterService;
 import accounts.services.IBankAccountService;
 import accounts.services.interest.InterestGateService;
 import com.coreoz.wisp.Scheduler;
-import com.coreoz.wisp.schedule.Schedule;
 import com.coreoz.wisp.schedule.Schedules;
-import com.google.common.util.concurrent.AbstractScheduledService;
 import com.google.inject.Inject;
 import di.Container;
 import di.ContainerFactory;
 import notifier.ConsoleNotifierService;
 import notifier.EmailNotifierService;
 import notifier.NotifierService;
+import observer.TransactionEvent;
+import observer.TransferService;
 import person.AccountOwner;
 import person.services.AccountOwnerService;
+import transactions.liseners.LargeTransactionLisener;
+import transactions.liseners.NotifierLisener;
+import transactions.liseners.TransactionLogLisener;
 import transfer.DepositTransferService;
 import transfer.TransferLoggerService;
 import transfer.TransferTransferService;
@@ -38,6 +41,8 @@ public class App {
     @Inject private  TransferTransferService transferTransferService;
     @Inject private TransferLoggerService transferLoggerService;
     @Inject private InterestGateService interestGateService;
+    @Inject private TransferService transferService;
+    @Inject private TransactionLogLisener transactionLogLisener;
 
 
 
@@ -85,21 +90,32 @@ public class App {
 
         IO.println();
 
-        // jedna instance loggeru sdilena vsemi transfer sluzbami, aby historie byla kompletni
+        // jedna instance loggeru sdilena vsemi transferr sluzbami, aby historie byla kompletni
         TransferLoggerService transferLoggerService = this.transferLoggerService;
 
-        DepositTransferService depositTransferService = this.depositTransferService;
-        WithdrawTransferService withdrawTransferService = this.withdrawTransferService;
-        TransferTransferService transferTransferService = this.transferTransferService;
+//        DepositTransferService depositTransferService = this.depositTransferService;
+//        WithdrawTransferService withdrawTransferService = this.withdrawTransferService;
+//        TransferTransferService transferTransferService = this.transferTransferService;
 
         // cely vystup jde pres notifier - staci vymenit implementaci a vystup vypada jinak
         NotifierService consoleNotifierService = this.consoleNotifierService;
         NotifierService emailNotifierService = this.emailNotifierService;
 
+        //////////////////////////////////////////////////////////////////////////////////////
+
+        TransferService transferService = this.transferService;
+        TransactionLogLisener transactionLogLisener = this.transactionLogLisener;
+
+        transferService.subscribe(transactionLogLisener);
+        transferService.subscribe(new NotifierLisener(this.emailNotifierService));
+        transferService.subscribe(new LargeTransactionLisener(250));
+
+        //////////////////////////////////////////////////////////////////////////////////////
+
         consoleNotifierService.notify("--- Prevod 100 z business account (poplatek 0.3%) ---");
         printBalance("business pred", businessAccount, "GBP", currencyConverterService, consoleNotifierService);
         printBalance("current pred", currentAccount, "GBP", currencyConverterService, consoleNotifierService);
-        transferTransferService.transfer(businessAccount, currentAccount, 100);
+        transferService.transferToAccount(businessAccount, currentAccount, 100);
         printBalance("business po", businessAccount, "GBP", currencyConverterService, consoleNotifierService);
         printBalance("current po", currentAccount, "GBP", currencyConverterService, consoleNotifierService);
         emailNotifierService.notify("Prevod 100 z business account na current account probehl");
@@ -107,7 +123,7 @@ public class App {
         IO.println();
 
         consoleNotifierService.notify("--- Prevod 200 ze student account (bez poplatku) ---");
-        transferTransferService.transfer(studenAccount, savingAccount, 200);
+        transferService.transferToAccount(studenAccount, savingAccount, 200);
         printBalance("student po", studenAccount, "GBP", currencyConverterService, consoleNotifierService);
         printBalance("saving po", savingAccount, "GBP", currencyConverterService, consoleNotifierService);
 
@@ -115,7 +131,7 @@ public class App {
 
         consoleNotifierService.notify("--- Neplatny vstup (prevod na stejny ucet) ---");
         try {
-            transferTransferService.transfer(currentAccount, currentAccount, 50);
+            transferService.transferToAccount(currentAccount, currentAccount, 50);
         } catch (IllegalArgumentException e) {
             emailNotifierService.notify("CHYBA: " + e.getMessage());
         }
@@ -124,14 +140,14 @@ public class App {
 
         consoleNotifierService.notify("--- Vklad 500 na current account ---");
         printBalance("current pred vkladem", currentAccount, "GBP", currencyConverterService, consoleNotifierService);
-        depositTransferService.deposit(currentAccount, 500);
+        transferService.addToBalance(currentAccount, 500);
         printBalance("current po vkladu", currentAccount, "GBP", currencyConverterService, consoleNotifierService);
 
         IO.println();
 
         consoleNotifierService.notify("--- Vyber 100 z current account ---");
         printBalance("current pred vyberem", studenAccount, "GBP", currencyConverterService, consoleNotifierService);
-        withdrawTransferService.withdraw(studenAccount, 100);
+        transferService.withdraw(studenAccount, 100);
         printBalance("current po vyberu", studenAccount, "GBP", currencyConverterService, consoleNotifierService);
 
         IO.println();
@@ -156,7 +172,6 @@ public class App {
 //            notifierService.notify("Úrok přidán...");
 //            printBalance("Výpis z účtu: " + savingAccount.getAccountNumber(), savingAccount, "GBP", currencyConverterService, notifierService);
 //        }
-
 
         // whisp
         Scheduler scheduler = new Scheduler();
